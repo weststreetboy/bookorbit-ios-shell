@@ -1,0 +1,111 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare app icon
+        run: |
+          set -e
+          SRC=/tmp/icon-src.png
+          OUT=Sources/Assets.xcassets/AppIcon.appiconset
+          mkdir -p "$OUT"
+          curl -fsSL --retry 3 -o "$SRC" https://raw.githubusercontent.com/bookorbit/bookorbit/main/client/public/pwa-512x512.png
+          gen() { sips -z "$2" "$2" "$SRC" --out "$OUT/$1" >/dev/null; }
+          gen icon-20@2x.png 40
+          gen icon-20@3x.png 60
+          gen icon-29@2x.png 58
+          gen icon-29@3x.png 87
+          gen icon-40@2x.png 80
+          gen icon-40@3x.png 120
+          gen icon-60@2x.png 120
+          gen icon-60@3x.png 180
+          gen icon-76@1x.png 76
+          gen icon-76@2x.png 152
+          gen icon-83.5@2x.png 167
+          gen icon-1024.png 1024
+          cat > "$OUT/Contents.json" <<'JSON'
+          {
+            "images" : [
+              { "filename" : "icon-20@2x.png", "idiom" : "iphone", "scale" : "2x", "size" : "20x20" },
+              { "filename" : "icon-20@3x.png", "idiom" : "iphone", "scale" : "3x", "size" : "20x20" },
+              { "filename" : "icon-29@2x.png", "idiom" : "iphone", "scale" : "2x", "size" : "29x29" },
+              { "filename" : "icon-29@3x.png", "idiom" : "iphone", "scale" : "3x", "size" : "29x29" },
+              { "filename" : "icon-40@2x.png", "idiom" : "iphone", "scale" : "2x", "size" : "40x40" },
+              { "filename" : "icon-40@3x.png", "idiom" : "iphone", "scale" : "3x", "size" : "40x40" },
+              { "filename" : "icon-60@2x.png", "idiom" : "iphone", "scale" : "2x", "size" : "60x60" },
+              { "filename" : "icon-60@3x.png", "idiom" : "iphone", "scale" : "3x", "size" : "60x60" },
+              { "filename" : "icon-29@2x.png", "idiom" : "ipad", "scale" : "2x", "size" : "29x29" },
+              { "filename" : "icon-40@2x.png", "idiom" : "ipad", "scale" : "2x", "size" : "40x40" },
+              { "filename" : "icon-76@1x.png", "idiom" : "ipad", "scale" : "1x", "size" : "76x76" },
+              { "filename" : "icon-76@2x.png", "idiom" : "ipad", "scale" : "2x", "size" : "76x76" },
+              { "filename" : "icon-83.5@2x.png", "idiom" : "ipad", "scale" : "2x", "size" : "83.5x83.5" },
+              { "filename" : "icon-1024.png", "idiom" : "ios-marketing", "scale" : "1x", "size" : "1024x1024" }
+            ],
+            "info" : { "author" : "xcode", "version" : 1 }
+          }
+          JSON
+          ls -l "$OUT"
+
+      - name: Install build tools
+        run: brew install xcodegen ldid
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project BookOrbit.xcodeproj \
+            -scheme BookOrbit \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" 2>&1 | tee build.log
+
+      - name: Package IPA
+        run: |
+          set -e
+          APP="build/Build/Products/Release-iphoneos/BookOrbit.app"
+          ls -la "$APP"
+          rm -rf Payload BookOrbit.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          ldid -S Payload/BookOrbit.app/BookOrbit || true
+          zip -qry BookOrbit.ipa Payload
+          unzip -l BookOrbit.ipa | head -n 25
+          shasum -a 256 BookOrbit.ipa
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: BookOrbit iOS Shell v1.0.0
+          body: "未签名 IPA，可直接用 TrollStore（巨魔）安装。首次启动填写 NAS 上的 BookOrbit 地址。"
+          files: BookOrbit.ipa
+
+      - name: Save failure log
+        if: failure()
+        run: |
+          set +e
+          { echo "# 构建失败日志"; echo; tail -n 250 build.log 2>/dev/null; } > ci-error.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ci-error.txt
+          git commit -m "ci: failure log"
+          git push
