@@ -10,11 +10,17 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-14
-    timeout-minutes: 30
+    runs-on: macos-13
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Runner info
+        run: |
+          uname -m
+          sw_vers
+          xcodebuild -version
 
       - name: Prepare app icon
         run: |
@@ -90,6 +96,7 @@ jobs:
           zip -qry BookOrbit.ipa Payload
           unzip -l BookOrbit.ipa | head -n 25
           shasum -a 256 BookOrbit.ipa
+          ls -l BookOrbit.ipa
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
