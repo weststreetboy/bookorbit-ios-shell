@@ -22,6 +22,18 @@ jobs:
           sw_vers
           xcodebuild -version
 
+      - name: Install XcodeGen (no brew)
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          rm -rf /tmp/xg && mkdir -p /tmp/xg
+          unzip -q /tmp/xcodegen.zip -d /tmp/xg
+          XG=$(find /tmp/xg -type f -name xcodegen | head -n 1)
+          echo "xcodegen binary: $XG"
+          chmod +x "$XG"
+          "$XG" --version
+          echo "$(dirname "$XG")" >> "$GITHUB_PATH"
+
       - name: Prepare app icon
         run: |
           set -e
@@ -65,9 +77,6 @@ jobs:
           JSON
           ls -l "$OUT"
 
-      - name: Install build tools
-        run: brew install xcodegen ldid
-
       - name: Generate Xcode project
         run: xcodegen generate
 
@@ -92,11 +101,10 @@ jobs:
           rm -rf Payload BookOrbit.ipa
           mkdir -p Payload
           cp -R "$APP" Payload/
-          ldid -S Payload/BookOrbit.app/BookOrbit || true
           zip -qry BookOrbit.ipa Payload
           unzip -l BookOrbit.ipa | head -n 25
           shasum -a 256 BookOrbit.ipa
-          ls -l BookOrbit.ipa
+          ls -lh BookOrbit.ipa
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -113,6 +121,6 @@ jobs:
           { echo "# 构建失败日志"; echo; tail -n 250 build.log 2>/dev/null; } > ci-error.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ci-error.txt
+          git add -f ci-error.txt
           git commit -m "ci: failure log"
           git push
