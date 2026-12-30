@@ -37,47 +37,11 @@ jobs:
       - name: Prepare app icon
         run: |
           set -e
-          SRC=/tmp/icon-src.png
           OUT=Sources/Assets.xcassets/AppIcon.appiconset
-          mkdir -p "$OUT"
-          # 官方图标（蓝色渐变圆角方形 + 书本/星系/星球），随仓库一起提交
-          cp Assets/official-icon-1024.png "$SRC"
-          sips -g pixelWidth -g pixelHeight "$SRC"
-          gen() { sips -z "$2" "$2" "$SRC" --out "$OUT/$1" >/dev/null; }
-          gen icon-20@2x.png 40
-          gen icon-20@3x.png 60
-          gen icon-29@2x.png 58
-          gen icon-29@3x.png 87
-          gen icon-40@2x.png 80
-          gen icon-40@3x.png 120
-          gen icon-60@2x.png 120
-          gen icon-60@3x.png 180
-          gen icon-76@1x.png 76
-          gen icon-76@2x.png 152
-          gen icon-83.5@2x.png 167
-          gen icon-1024.png 1024
-          cat > "$OUT/Contents.json" <<'JSON'
-          {
-            "images" : [
-              { "filename" : "icon-20@2x.png", "idiom" : "iphone", "scale" : "2x", "size" : "20x20" },
-              { "filename" : "icon-20@3x.png", "idiom" : "iphone", "scale" : "3x", "size" : "20x20" },
-              { "filename" : "icon-29@2x.png", "idiom" : "iphone", "scale" : "2x", "size" : "29x29" },
-              { "filename" : "icon-29@3x.png", "idiom" : "iphone", "scale" : "3x", "size" : "29x29" },
-              { "filename" : "icon-40@2x.png", "idiom" : "iphone", "scale" : "2x", "size" : "40x40" },
-              { "filename" : "icon-40@3x.png", "idiom" : "iphone", "scale" : "3x", "size" : "40x40" },
-              { "filename" : "icon-60@2x.png", "idiom" : "iphone", "scale" : "2x", "size" : "60x60" },
-              { "filename" : "icon-60@3x.png", "idiom" : "iphone", "scale" : "3x", "size" : "60x60" },
-              { "filename" : "icon-29@2x.png", "idiom" : "ipad", "scale" : "2x", "size" : "29x29" },
-              { "filename" : "icon-40@2x.png", "idiom" : "ipad", "scale" : "2x", "size" : "40x40" },
-              { "filename" : "icon-76@1x.png", "idiom" : "ipad", "scale" : "1x", "size" : "76x76" },
-              { "filename" : "icon-76@2x.png", "idiom" : "ipad", "scale" : "2x", "size" : "76x76" },
-              { "filename" : "icon-83.5@2x.png", "idiom" : "ipad", "scale" : "2x", "size" : "83.5x83.5" },
-              { "filename" : "icon-1024.png", "idiom" : "ios-marketing", "scale" : "1x", "size" : "1024x1024" }
-            ],
-            "info" : { "author" : "xcode", "version" : 1 }
-          }
-          JSON
+          rm -rf "$OUT"
+          cp -R Assets/AppIcon.appiconset "$OUT"
           ls -l "$OUT"
+          sips -g pixelWidth -g pixelHeight "$OUT/icon-1024.png"
 
       - name: Generate Xcode project
         run: xcodegen generate
@@ -111,8 +75,8 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.2
-          name: BookOrbit iOS Shell v1.0.2
+          tag_name: v1.0.3
+          name: BookOrbit iOS Shell v1.0.3
           body: "未签名 IPA，可直接用 TrollStore（巨魔）安装。首次启动填写 NAS 上的 BookOrbit 地址。"
           files: BookOrbit.ipa
 
