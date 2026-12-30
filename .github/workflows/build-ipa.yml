@@ -40,7 +40,9 @@ jobs:
           SRC=/tmp/icon-src.png
           OUT=Sources/Assets.xcassets/AppIcon.appiconset
           mkdir -p "$OUT"
-          curl -fsSL --retry 3 -o "$SRC" https://raw.githubusercontent.com/bookorbit/bookorbit/main/client/public/pwa-512x512.png
+          # 官方图标（蓝色渐变圆角方形 + 书本/星系/星球），随仓库一起提交
+          cp Assets/official-icon-1024.png "$SRC"
+          sips -z 1024 1024 "$SRC" --out "$SRC" >/dev/null
           gen() { sips -z "$2" "$2" "$SRC" --out "$OUT/$1" >/dev/null; }
           gen icon-20@2x.png 40
           gen icon-20@3x.png 60
@@ -109,8 +111,8 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: BookOrbit iOS Shell v1.0.0
+          tag_name: v1.0.1
+          name: BookOrbit iOS Shell v1.0.1
           body: "未签名 IPA，可直接用 TrollStore（巨魔）安装。首次启动填写 NAS 上的 BookOrbit 地址。"
           files: BookOrbit.ipa
 
