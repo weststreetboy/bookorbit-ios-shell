@@ -75,9 +75,9 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.3
-          name: BookOrbit iOS Shell v1.0.3
-          body: "未签名 IPA，可直接用 TrollStore（巨魔）安装。首次启动填写 NAS 上的 BookOrbit 地址。"
+          tag_name: v1.0.4
+          name: BookOrbit iOS Shell v1.0.4（带连接诊断）
+          body: "未签名 IPA，可直接用 TrollStore（巨魔）安装。首次启动填写 NAS 上的 BookOrbit 地址；连不上会显示具体错误码与排查步骤。"
           files: BookOrbit.ipa
 
       - name: Save failure log
