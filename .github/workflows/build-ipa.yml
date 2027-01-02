@@ -75,9 +75,9 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.5
-          name: BookOrbit iOS Shell v1.0.5（空白页诊断增强）
-          body: "未签名 IPA，可直接用 TrollStore（巨魔）安装。连不上显示错误码；页面加载完但空白时不销毁页面，底部浮层给出 JS 错误并可一键复制诊断。"
+          tag_name: v1.0.6
+          name: BookOrbit iOS Shell v1.0.6（内置 polyfill）
+          body: "为 iOS 16.3 补 ES2023 运行时 API（findLast / toSorted / groupBy 等），空白页浮层与诊断保持不变。"
           files: BookOrbit.ipa
 
       - name: Save failure log

@@ -2,8 +2,9 @@ import SwiftUI
 import WebKit
 
 /// WKWebView 壳：
+/// - 注入 ES2023 小 polyfill（iOS 16.3 没有 findLast / toSorted / groupBy 等）
 /// - 注入诊断脚本，收集 JS 错误与被拦截的资源
-/// - 页面加载完成后在 0.3s / 1.5s / 3.5s 三次检查 body 是否真的有内容（避开 SPA 挂载竞态）
+/// - 页面加载完成后在 0.3s / 1.5s / 3.5s 三次检查 body 是否真的有内容
 /// - 判定空白后不销毁 WebView，只是回调给上层做浮层提示
 struct WebViewContainer: UIViewRepresentable {
     let url: URL
@@ -19,6 +20,9 @@ struct WebViewContainer: UIViewRepresentable {
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.websiteDataStore = .default()
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: WebViewContainer.polyfillJS, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        )
         configuration.userContentController.addUserScript(
             WKUserScript(source: WebViewContainer.collectorJS, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         )
@@ -43,6 +47,24 @@ struct WebViewContainer: UIViewRepresentable {
             context.coordinator.start()
         }
     }
+
+    static let polyfillJS = """
+    (function(){
+      try{
+        var A = Array.prototype, T = Object.prototype;
+        if (!A.findLast) A.findLast = function(fn, t){ for (var i=this.length-1;i>=0;i--){ if (fn.call(t,this[i],i,this)) return this[i]; } return void 0; };
+        if (!A.findLastIndex) A.findLastIndex = function(fn, t){ for (var i=this.length-1;i>=0;i--){ if (fn.call(t,this[i],i,this)) return i; } return -1; };
+        if (!A.toSorted) A.toSorted = function(cmp){ var a = A.slice.call(this); return a.sort(cmp); };
+        if (!A.toReversed) A.toReversed = function(){ var a = A.slice.call(this); return a.reverse(); };
+        if (!A.toSpliced) A.toSpliced = function(start, del){ var a = A.slice.call(this); var rest = A.slice.call(arguments, 2); a.splice.apply(a, [start, del].concat(rest)); return a; };
+        if (!A.with) A.with = function(i, v){ var a = A.slice.call(this); var k = i < 0 ? a.length + i : i; a[k] = v; return a; };
+        if (!Object.groupBy) Object.groupBy = function(items, fn){ var r = Object.create(null), i = 0; for (var it of items){ var k = String(fn(it, i++)); (r[k] || (r[k] = [])).push(it); } return r; };
+        if (!Map.groupBy) Map.groupBy = function(items, fn){ var r = new Map(), i = 0; for (var it of items){ var k = fn(it, i++); if (!r.has(k)) r.set(k, []); r.get(k).push(it); } return r; };
+        if (!Promise.withResolvers) Promise.withResolvers = function(){ var res, rej; var p = new Promise(function(a, b){ res = a; rej = b; }); return { promise: p, resolve: res, reject: rej }; };
+        if (!Object.hasOwn) Object.hasOwn = function(o, k){ return T.hasOwnProperty.call(o, k); };
+      }catch(_){}
+    })();
+    """
 
     static let collectorJS = """
     (function(){
