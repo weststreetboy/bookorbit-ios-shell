@@ -16,7 +16,7 @@ struct SettingsView: View {
                 } header: {
                     Text("服务器地址")
                 } footer: {
-                    Text("填写 NAS 的 IP 与端口，例如 http://192.168.50.4:13813")
+                    Text("填写 NAS 的 IP 与端口，例如 http://192.168.50.4:13813。打不开时请确认手机与 NAS 在同一 Wi-Fi，并在 设置 → 隐私与安全性 → 本地网络 中允许 BookOrbit。")
                 }
 
                 Section {
